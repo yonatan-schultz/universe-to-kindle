@@ -1,0 +1,37 @@
+{{define "watchlist.html"}}
+{{if not .Books}}
+  <p class="empty-state">You're not watching any books yet. Search for a book and click Watch.</p>
+{{else}}
+<div class="book-grid">
+  {{range .Books}}
+  <div class="book-card" id="watched-{{.ID}}">
+    {{if .CoverURL}}
+      <img src="{{.CoverURL}}" alt="{{.Title}} cover" loading="lazy">
+    {{else}}
+      <div class="no-cover">No cover</div>
+    {{end}}
+    <div class="info">
+      <div class="book-title">{{.Title}}</div>
+      <div class="book-author">{{.Author}}</div>
+      {{if .Series}}<div class="book-series">{{.Series}}</div>{{end}}
+      <div class="book-release">
+        {{if .ReleaseDate}}{{.ReleaseDate.Format "Jan 2, 2006"}}{{else}}Release date unknown{{end}}
+      </div>
+      <div style="margin-top: 0.4rem;">
+        <span class="status-badge status-{{.Status}}">{{.Status}}</span>
+      </div>
+    </div>
+    <div class="actions">
+      <button
+        class="btn btn-unwatch"
+        hx-post="/unwatch"
+        hx-vals='{"id": "{{.ID}}"}'
+        hx-target="#watch-list"
+        hx-swap="innerHTML"
+      >Remove</button>
+    </div>
+  </div>
+  {{end}}
+</div>
+{{end}}
+{{end}}

@@ -1,0 +1,115 @@
+{{define "index.html"}}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Universe to Kindle</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+  <style>
+    body { max-width: 1100px; margin: 0 auto; padding: 1rem 2rem; }
+    h1 { font-size: 1.6rem; margin-bottom: 0.25rem; }
+    .subtitle { color: var(--pico-muted-color); margin-bottom: 2rem; }
+    .search-row { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 1.5rem; }
+    .search-row input { flex: 1; margin-bottom: 0; }
+    .search-row select { width: auto; margin-bottom: 0; }
+    .book-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1.25rem; }
+    .book-card { border: 1px solid var(--pico-card-border-color); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; }
+    .book-card img { width: 100%; height: 220px; object-fit: cover; background: #eee; }
+    .book-card .no-cover { width: 100%; height: 220px; background: var(--pico-card-background-color); display: flex; align-items: center; justify-content: center; color: var(--pico-muted-color); font-size: 0.75rem; }
+    .book-card .info { padding: 0.75rem; flex: 1; display: flex; flex-direction: column; gap: 0.25rem; }
+    .book-card .book-title { font-weight: 600; font-size: 0.85rem; line-height: 1.3; }
+    .book-card .book-author { font-size: 0.75rem; color: var(--pico-muted-color); }
+    .book-card .book-release { font-size: 0.7rem; color: var(--pico-muted-color); margin-top: auto; padding-top: 0.5rem; }
+    .book-card .book-series { font-size: 0.7rem; font-style: italic; color: var(--pico-primary); }
+    .book-card .actions { padding: 0.5rem 0.75rem 0.75rem; }
+    .btn { display: inline-block; padding: 0.35rem 0.75rem; border-radius: 4px; font-size: 0.8rem; cursor: pointer; border: none; width: 100%; text-align: center; }
+    .btn-watch { background: var(--pico-primary); color: white; }
+    .btn-watch:hover { background: var(--pico-primary-hover); }
+    .btn-watching { background: var(--pico-secondary-background); color: var(--pico-secondary); cursor: default; }
+    .btn-unwatch { background: transparent; border: 1px solid var(--pico-del-color); color: var(--pico-del-color); }
+    .btn-unwatch:hover { background: var(--pico-del-color); color: white; }
+    .status-badge { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 99px; font-size: 0.65rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+    .status-watching { background: #dbeafe; color: #1e40af; }
+    .status-fetching { background: #fef3c7; color: #92400e; }
+    .status-converting { background: #ede9fe; color: #5b21b6; }
+    .status-delivered { background: #dcfce7; color: #166534; }
+    .status-failed { background: #fee2e2; color: #991b1b; }
+    .tabs { display: flex; gap: 0.5rem; border-bottom: 2px solid var(--pico-card-border-color); margin-bottom: 1.5rem; }
+    .tab { padding: 0.5rem 1rem; cursor: pointer; border: none; background: none; font-size: 0.9rem; color: var(--pico-muted-color); border-bottom: 2px solid transparent; margin-bottom: -2px; }
+    .tab.active { color: var(--pico-primary); border-bottom-color: var(--pico-primary); font-weight: 600; }
+    #search-results, #watch-list { min-height: 100px; }
+    .htmx-indicator { opacity: 0; transition: opacity 0.2s; }
+    .htmx-request .htmx-indicator { opacity: 1; }
+    .empty-state { text-align: center; padding: 3rem; color: var(--pico-muted-color); }
+  </style>
+</head>
+<body>
+  <header style="display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:0.5rem;">
+    <div>
+      <h1>Universe to Kindle</h1>
+      <p class="subtitle">Watch for upcoming book releases and deliver them automatically to your Kindle.</p>
+    </div>
+    <a href="/settings" style="font-size:0.85rem; white-space:nowrap;">⚙ Settings</a>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('search', this)">Search Books</button>
+    <button class="tab" onclick="showTab('watchlist', this)">My Watch List</button>
+  </div>
+
+  <!-- Search Tab -->
+  <div id="tab-search">
+    <div class="search-row">
+      <select id="filter-select">
+        <option value="">All</option>
+        <option value="author">Author</option>
+        <option value="title">Title</option>
+        <option value="series">Series</option>
+      </select>
+      <input
+        type="search"
+        id="search-input"
+        placeholder="Search by title, author, or series..."
+        hx-get="/search"
+        hx-trigger="input changed delay:400ms, search"
+        hx-target="#search-results"
+        hx-include="#filter-select"
+        name="q"
+        autocomplete="off"
+      >
+      <span class="htmx-indicator" aria-busy="true"></span>
+    </div>
+    <div id="search-results">
+      <p class="empty-state">Start typing to search for books.</p>
+    </div>
+  </div>
+
+  <!-- Watch List Tab -->
+  <div id="tab-watchlist" style="display:none">
+    <div
+      id="watch-list"
+      hx-get="/watchlist"
+      hx-trigger="load"
+    >
+      <p class="empty-state" aria-busy="true">Loading...</p>
+    </div>
+  </div>
+
+  <script>
+    function showTab(name, el) {
+      document.getElementById('tab-search').style.display = name === 'search' ? '' : 'none';
+      document.getElementById('tab-watchlist').style.display = name === 'watchlist' ? '' : 'none';
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      el.classList.add('active');
+    }
+
+    // Include filter value in search requests
+    document.getElementById('filter-select').addEventListener('change', function() {
+      const input = document.getElementById('search-input');
+      if (input.value) htmx.trigger(input, 'search');
+    });
+  </script>
+</body>
+</html>
+{{end}}

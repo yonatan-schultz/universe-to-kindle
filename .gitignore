@@ -1,0 +1,21 @@
+# Binaries
+universe-to-kindle
+
+# Database and runtime data
+*.db
+*.db-shm
+*.db-wal
+data/
+
+# Secrets
+.key
+token.json
+
+# Local config overrides
+*.local.yaml
+
+# Claude Code project settings
+.claude/
+
+# macOS
+.DS_Store

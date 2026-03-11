@@ -1,0 +1,28 @@
+kindle_email: "yourname@kindle.com"
+from_email: "yourname@gmail.com"
+
+google_oauth:
+  client_id: ""
+  client_secret: ""
+  token_file: "/data/token.json"
+  redirect_uri: "http://localhost:8080/oauth/callback"
+
+google_books_api_key: ""
+# Hardcover API key — get one free at https://hardcover.app/account/api
+# Enables the best source for series and upcoming releases.
+hardcover_api_key: ""
+
+db_path: "/data/universe-to-kindle.db"
+download_dir: "/data/downloads"
+
+scrapers:
+  zlibrary:
+    base_url: "https://z-library.sk"
+    email: ""
+    password: ""
+  mobilism:
+    username: ""
+    password: ""
+
+server:
+  port: 8080

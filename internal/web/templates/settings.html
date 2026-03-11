@@ -1,0 +1,187 @@
+{{define "settings.html"}}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings — Universe to Kindle</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+  <style>
+    body { max-width: 760px; margin: 0 auto; padding: 1rem 2rem; }
+    h1 { font-size: 1.6rem; }
+    h2 { font-size: 1rem; margin-bottom: 1rem; border-bottom: 1px solid var(--pico-card-border-color); padding-bottom: 0.4rem; }
+    .back { font-size: 0.85rem; margin-bottom: 1.5rem; display: inline-block; }
+    .section { border: 1px solid var(--pico-card-border-color); border-radius: 8px; padding: 1.25rem 1.5rem; margin-bottom: 1.5rem; }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    label { font-size: 0.85rem; font-weight: 600; margin-bottom: 0.15rem; display: block; }
+    input, select { margin-bottom: 0; }
+    .hint { font-size: 0.75rem; color: var(--pico-muted-color); margin-top: 0.2rem; }
+    .test-row { display: flex; align-items: center; gap: 1rem; margin-top: 0.75rem; }
+    .btn-test { padding: 0.3rem 0.8rem; font-size: 0.8rem; cursor: pointer; border-radius: 4px; border: 1px solid var(--pico-primary); background: transparent; color: var(--pico-primary); white-space: nowrap; }
+    .btn-test:hover { background: var(--pico-primary); color: white; }
+    .test-ok { color: #166534; font-size: 0.85rem; }
+    .test-err { color: #991b1b; font-size: 0.85rem; }
+    .status-ok { color: #166534; font-weight: 600; }
+    .status-err { color: #991b1b; font-weight: 600; }
+    .flash-ok { padding: 0.6rem 1rem; background: #dcfce7; border-radius: 6px; color: #166534; margin-bottom: 1rem; font-size: 0.9rem; }
+    .flash-err { padding: 0.6rem 1rem; background: #fee2e2; border-radius: 6px; color: #991b1b; margin-bottom: 1rem; font-size: 0.9rem; }
+    .save-row { display: flex; justify-content: flex-end; margin-top: 1.5rem; }
+    .calibre-status { font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <a class="back" href="/">← Back</a>
+  <h1>Settings</h1>
+
+  {{if .Flash}}<div class="flash-ok">{{.Flash}}</div>{{end}}
+  {{if .Error}}<div class="flash-err">{{.Error}}</div>{{end}}
+  <div id="flash"></div>
+
+  <form hx-post="/settings" hx-target="#flash" hx-swap="outerHTML">
+
+    <!-- Delivery -->
+    <div class="section">
+      <h2>Delivery</h2>
+      <div class="field-row">
+        <div>
+          <label for="kindle_email">Kindle email</label>
+          <input id="kindle_email" name="kindle_email" type="email" value="{{index .S "kindle_email"}}" placeholder="yourname@kindle.com">
+        </div>
+        <div>
+          <label for="from_email">From email (your Gmail address)</label>
+          <input id="from_email" name="from_email" type="email" value="{{index .S "from_email"}}" placeholder="yourname@gmail.com">
+        </div>
+      </div>
+    </div>
+
+    <!-- Google OAuth -->
+    <div class="section">
+      <h2>Gmail — Google OAuth2</h2>
+      <p class="calibre-status">
+        Status:
+        {{if .Authorized}}<span class="status-ok">✓ Authorized</span>
+        {{else}}<span class="status-err">✗ Not authorized</span>{{end}}
+      </p>
+      <div class="field-row">
+        <div>
+          <label for="google_oauth_client_id">Client ID</label>
+          <input id="google_oauth_client_id" name="google_oauth_client_id" value="{{index .S "google_oauth_client_id"}}" placeholder="...apps.googleusercontent.com">
+          <p class="hint">From <a href="https://console.cloud.google.com/" target="_blank">Google Cloud Console</a> → APIs &amp; Services → Credentials</p>
+        </div>
+        <div>
+          <label for="google_oauth_client_secret">Client secret</label>
+          <input id="google_oauth_client_secret" name="google_oauth_client_secret" type="password"
+            {{if call .HasSecret "google_oauth_client_secret"}}placeholder="(saved — leave blank to keep)"{{else}}placeholder="GOCSPX-..."{{end}}>
+        </div>
+      </div>
+      <div>
+        <label for="google_oauth_redirect_uri">Redirect URI</label>
+        <input id="google_oauth_redirect_uri" name="google_oauth_redirect_uri" value="{{index .S "google_oauth_redirect_uri"}}">
+        <p class="hint">Must match exactly what's registered in Google Cloud Console. Default: <code>http://localhost:8080/oauth/callback</code></p>
+      </div>
+      <div class="test-row">
+        <a href="/oauth/start" role="button" style="font-size:0.85rem; padding:0.35rem 0.85rem;">
+          {{if .Authorized}}Re-authorize{{else}}Authorize with Google{{end}}
+        </a>
+        <button type="button" class="btn-test"
+          hx-get="/settings/test/gmail"
+          hx-target="#test-gmail"
+          hx-indicator="#test-gmail">
+          Send test email to Kindle
+        </button>
+        <span id="test-gmail"></span>
+      </div>
+    </div>
+
+    <!-- Book sources -->
+    <div class="section">
+      <h2>Book Search Sources</h2>
+      <p class="hint" style="margin-bottom:1rem;">Open Library is always active (no key needed). The others improve results when configured.</p>
+      <div class="field-row">
+        <div>
+          <label for="google_books_api_key">Google Books API key <span style="font-weight:400;">(optional)</span></label>
+          <input id="google_books_api_key" name="google_books_api_key" value="{{index .S "google_books_api_key"}}" placeholder="AIza...">
+          <p class="hint"><a href="https://console.cloud.google.com/" target="_blank">Google Cloud Console</a> → Books API</p>
+        </div>
+        <div>
+          <label for="hardcover_api_key">Hardcover API key <span style="font-weight:400;">(optional, best for series &amp; upcoming)</span></label>
+          <input id="hardcover_api_key" name="hardcover_api_key" type="password"
+            {{if call .HasSecret "hardcover_api_key"}}placeholder="(saved — leave blank to keep)"{{end}}>
+          <p class="hint"><a href="https://hardcover.app/account/api" target="_blank">hardcover.app/account/api</a></p>
+        </div>
+      </div>
+      <div class="test-row">
+        <button type="button" class="btn-test"
+          hx-get="/settings/test/google-books"
+          hx-target="#test-gb">
+          Test Google Books
+        </button>
+        <span id="test-gb"></span>
+        <button type="button" class="btn-test"
+          hx-get="/settings/test/hardcover"
+          hx-target="#test-hc"
+          style="margin-left:1rem;">
+          Test Hardcover
+        </button>
+        <span id="test-hc"></span>
+      </div>
+    </div>
+
+    <!-- Scrapers -->
+    <div class="section">
+      <h2>Book Scrapers</h2>
+      <p class="hint" style="margin-bottom:1rem;">Credentials for sites used to fetch books when they are released. Leave blank to skip that source.</p>
+
+      <label style="font-weight:700; margin-bottom:0.5rem;">Z-Library</label>
+      <div class="field-row">
+        <div>
+          <label for="zlibrary_base_url">Base URL</label>
+          <input id="zlibrary_base_url" name="zlibrary_base_url" value="{{index .S "zlibrary_base_url"}}">
+        </div>
+        <div>
+          <label for="zlibrary_email">Email</label>
+          <input id="zlibrary_email" name="zlibrary_email" type="email" value="{{index .S "zlibrary_email"}}">
+        </div>
+      </div>
+      <div>
+        <label for="zlibrary_password">Password</label>
+        <input id="zlibrary_password" name="zlibrary_password" type="password"
+          {{if call .HasSecret "zlibrary_password"}}placeholder="(saved — leave blank to keep)"{{end}}>
+      </div>
+
+      <label style="font-weight:700; margin: 1rem 0 0.5rem;">Mobilism</label>
+      <div class="field-row">
+        <div>
+          <label for="mobilism_username">Username</label>
+          <input id="mobilism_username" name="mobilism_username" value="{{index .S "mobilism_username"}}">
+        </div>
+        <div>
+          <label for="mobilism_password">Password</label>
+          <input id="mobilism_password" name="mobilism_password" type="password"
+            {{if call .HasSecret "mobilism_password"}}placeholder="(saved — leave blank to keep)"{{end}}>
+        </div>
+      </div>
+    </div>
+
+    <!-- System info (read-only) -->
+    <div class="section">
+      <h2>System</h2>
+      <table>
+        <tr>
+          <th>Calibre (ebook-convert)</th>
+          <td>
+            {{if .CalibreAvailable}}<span class="status-ok">✓ Available</span>
+            {{else}}<span class="status-err">✗ Not found — install Calibre so books can be converted</span>{{end}}
+          </td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="save-row">
+      <button type="submit">Save settings</button>
+    </div>
+
+  </form>
+</body>
+</html>
+{{end}}

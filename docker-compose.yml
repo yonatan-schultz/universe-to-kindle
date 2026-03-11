@@ -1,0 +1,13 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    volumes:
+      # Persist the database, OAuth token, and downloaded files
+      - ./data:/data
+      # Mount your config file (edit locally, container picks it up on restart)
+      - ./config.yaml:/app/config.yaml:ro
+    environment:
+      - TZ=UTC
+    restart: unless-stopped
